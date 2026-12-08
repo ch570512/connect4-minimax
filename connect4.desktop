@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Connect 4
+Comment=Connect 4 with a curses TUI (against a minimax AI)
+Icon=connect4
+Exec=connect4
+Terminal=true
+Categories=Game;BoardGame;
