@@ -11,7 +11,7 @@ import threading
 import time
 from collections.abc import Callable, Collection
 from enum import IntEnum
-from typing import Any, TypeVar
+from typing import Any, NamedTuple, TypeVar
 
 locale.setlocale(locale.LC_ALL, "")
 
@@ -159,17 +159,29 @@ WINDOW_MASKS: tuple[int, ...] = _build_window_masks()
 # Precomputed squares for the 0..4 stone counts used by evaluate_bb.
 _SCORE_BY_COUNT: tuple[int, ...] = (0, 1, 4, 9, 16)
 
+
 class Bound(IntEnum):
     """Bounds for transposition table entries."""
+
     EXACT = 0
     LOWERBOUND = 1
     UPPERBOUND = 2
 
 
+class TTEntry(NamedTuple):
+    """One transposition table slot: searched depth, bound, score, move."""
+
+    depth: int
+    bound: Bound
+    score: float
+    col: int | None
+
+
 # Global transposition table. Entries are cleared between games: a game is
 # bounded (42 drops), so this also caps the table size, while keeping the
-# move-ordering benefit within a game.
-_TRANSPOSITION_TABLE: dict[tuple[int, int, int], tuple[int, Bound, float, int | None]] = {}
+# move-ordering benefit within a game. Only ever touched outside of, or
+# serially with, a delegated search — see the run_with_spinner invariant.
+_TRANSPOSITION_TABLE: dict[tuple[int, int, int], TTEntry] = {}
 
 
 def to_bitboards(board: Board) -> tuple[int, int]:
@@ -268,6 +280,8 @@ def minimax(
     the perspective of `player`, the side to move. A forced win scores
     WIN_SCORE + depth so the AI prefers winning sooner and losing later.
     Equal scores keep the COLUMNS_BY_PRIORITY order (center first).
+    Results are cached in `_TRANSPOSITION_TABLE`, which also supplies the
+    move-ordering hint `tt_move` even on shallow hits.
     """
     # Check transposition table
     key = (red, yellow, player)
@@ -333,7 +347,7 @@ def minimax(
         bound = Bound.LOWERBOUND
     elif best_score <= entry_alpha:
         bound = Bound.UPPERBOUND
-    _TRANSPOSITION_TABLE[key] = (depth, bound, best_score, best_col)
+    _TRANSPOSITION_TABLE[key] = TTEntry(depth, bound, best_score, best_col)
     return best_score, best_col
 
 

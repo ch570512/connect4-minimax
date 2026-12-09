@@ -197,7 +197,13 @@ unannotated (not annotatable).
   *reads* the grid snapshot it is given (`computer_move` converts it to
   bitboards, which are values), so a race with spinner redraws is
   structurally impossible. Keep it that way — never mutate grid state from
-  the worker, and never touch UI state there.
+  the worker, and never touch UI state there. The one piece of shared state
+  the search does touch is `_TRANSPOSITION_TABLE` (read and written by
+  `minimax`, cleared per game by `run_game`); that stays safe only because
+  searches are serialized — the spinner blocks until the worker finishes
+  and the per-game clear happens between games, never during a search. If
+  you ever run searches concurrently, the table needs a lock (or per-
+  game tables passed into the search).
 - **Without color** (`NO_COLOR`, or no curses colors), players must stay
   distinguishable: `MONO_STONES` renders filled `●` vs. hollow `○` (ASCII:
   `X`/`O`). Colorized mode uses the same glyph for both players.
