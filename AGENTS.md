@@ -147,6 +147,11 @@ unannotated (not annotatable).
   tagged *every* entry as `UPPERBOUND`, which is unsound and changed
   depth-6 root scores; cross-check against a no-TT reference or confirm
   that all three bound types get stored.
+- `_TRANSPOSITION_TABLE` is cleared at the start of every game in
+  `run_game()` (right where `board` is rebound). Keep it that way: a game
+  is bounded (42 drops), so clearing per game also caps the table size —
+  entries from prior games never repeat positions, so they are pure memory
+  waste. Don't add a size cap or evict mid-game; just clear per game.
 - `minimax` operates on **immutable ints** — a drop is `bb | bit`, there is
   no undo, and speculative positions are values the UI can never observe.
   Never reintroduce in-place board mutation into the search path (that is

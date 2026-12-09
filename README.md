@@ -207,6 +207,7 @@ A global hash table caches previously computed positions to avoid redundant sear
 - **Value**: `(depth, bound_type, score, best_column)`
 - **Bound types**: EXACT, LOWERBOUND, UPPERBOUND (for proper alpha-beta integration)
 - **Reuse**: Stored best moves guide move ordering even when depth is insufficient for direct cutoff
+- **Lifecycle**: Cleared at the start of every game — reuse drives move ordering within a game, but a stale cache across games would only waste memory (game positions never repeat), and a game is bounded at 42 drops, so clearing also caps the table size
 
 ### 4. Anticipate Losing Moves
 

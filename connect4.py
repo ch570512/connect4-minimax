@@ -166,7 +166,9 @@ class Bound(IntEnum):
     UPPERBOUND = 2
 
 
-# Global transposition table
+# Global transposition table. Entries are cleared between games: a game is
+# bounded (42 drops), so this also caps the table size, while keeping the
+# move-ordering benefit within a game.
 _TRANSPOSITION_TABLE: dict[tuple[int, int, int], tuple[int, Bound, float, int | None]] = {}
 
 
@@ -555,6 +557,7 @@ def run_game(stdscr: curses.window, initial_depth: int) -> None:
 
     while True:  # one iteration = one game
         board: Board = create_board()
+        _TRANSPOSITION_TABLE.clear()  # fresh search state for the new game
         # Yellow opens every game and Yellow is the human's color, so the
         # human always makes the first move; `m` hands that move (or any
         # other) to the engine, which then plays that color while the human
