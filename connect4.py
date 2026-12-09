@@ -292,6 +292,10 @@ def minimax(
     opp_bb: int = yellow if player == 1 else red
     best_score: float = -math.inf
     best_col: int | None = None
+    # Window this node is searched with (after any TT narrowing); the move
+    # loop mutates alpha, so bound classification must use these copies.
+    entry_alpha: float = alpha
+    entry_beta: float = beta
 
     for col in _ordered_moves(occupied, bb, opp_bb, tt_move):
         free: int = COL_MASKS[col] & ~occupied
@@ -319,12 +323,14 @@ def minimax(
         if alpha >= beta:
             break
 
-    # Store in transposition table
-    bound = Bound.EXACT
-    if best_score <= alpha:
-        bound = Bound.UPPERBOUND
-    elif best_score >= beta:
+    # Store in transposition table. A fail-high cutoff value is only a
+    # lower bound on this node's value (and a cutoff also leaves
+    # best_score == alpha), so check the lower-bound case first.
+    bound: Bound = Bound.EXACT
+    if best_score >= entry_beta:
         bound = Bound.LOWERBOUND
+    elif best_score <= entry_alpha:
+        bound = Bound.UPPERBOUND
     _TRANSPOSITION_TABLE[key] = (depth, bound, best_score, best_col)
     return best_score, best_col
 

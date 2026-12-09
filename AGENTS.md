@@ -138,6 +138,15 @@ unannotated (not annotatable).
   randomizing among "tied" scores: a cutoff *bound* tied the true best score
   and the AI skipped a forced block. Ties are broken by
   `COLUMNS_BY_PRIORITY` (center-first), never by randomness.
+- **Transposition-table bound flags need the entry window.** `minimax`
+  stores `(depth, Bound, score, col)` in `_TRANSPOSITION_TABLE`. Bound
+  classification must use `entry_alpha`/`entry_beta`, the window after any
+  TT narrowing and *before* the move loop mutates `alpha`, and a fail-high
+  value is a `LOWERBOUND` (check it first: a cutoff also leaves
+  `best_score == alpha`). Classifying against the mutated `alpha` once
+  tagged *every* entry as `UPPERBOUND`, which is unsound and changed
+  depth-6 root scores; cross-check against a no-TT reference or confirm
+  that all three bound types get stored.
 - `minimax` operates on **immutable ints** — a drop is `bb | bit`, there is
   no undo, and speculative positions are values the UI can never observe.
   Never reintroduce in-place board mutation into the search path (that is
